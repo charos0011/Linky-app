@@ -30,12 +30,12 @@ class LinkyApp extends StatelessWidget {
 class UserProfile {
   final String id;
   String name;
-  String username; // @nik — foydalanuvchi xohlagan vaqt o'zgartira oladi
+  String username;
   String phone;
   String bio;
   String? avatarUrl;
-  int followersCount; // Yangi akkauntda 0 dan boshlanadi
-  int followingCount; // Yangi akkauntda 0 dan boshlanadi
+  int followersCount;
+  int followingCount;
   bool isFollowedByMe;
 
   UserProfile({
@@ -135,7 +135,6 @@ class LinkyStore extends ChangeNotifier {
   String? pendingPhone;
   String sentOtpCode = '123456';
 
-  // 1) Telefon raqamga SMS-kod yuborish
   Future<String> sendSmsCode(String phone) async {
     final cleaned = phone.trim();
     if (cleaned.length < 9) {
@@ -148,7 +147,6 @@ class LinkyStore extends ChangeNotifier {
     return sentOtpCode;
   }
 
-  // 2) SMS kodni tasdiqlash va yangi foydalanuvchini 0 obunachi bilan yaratish
   Future<void> verifySmsAndSignIn(String smsCode, {String? initialName}) async {
     if (pendingPhone == null) {
       throw Exception('Avval telefon raqam kiriting');
@@ -186,7 +184,7 @@ class LinkyStore extends ChangeNotifier {
           authorHandle: '@aziza_k',
           caption: 'Bugungi tonggi sayr va yangi kadrlar!',
           mediaKind: MediaKind.image,
-          mediaLabel: 'morning_walk.jpg • 2.4 MB',
+          mediaLabel: 'morning_walk.jpg - 2.4 MB',
           createdAt: DateTime.now().subtract(const Duration(hours: 2)),
           likes: 4,
         ),
@@ -195,9 +193,9 @@ class LinkyStore extends ChangeNotifier {
           authorId: 'u_jasur',
           authorName: 'Jasur Aliyev',
           authorHandle: '@jasur_dev',
-          caption: 'Katta hajmli videoni sinab ko\'rdik — muammosiz yuklandi!',
+          caption: 'Katta hajmli videoni sinab ko\'rdik - muammosiz yuklandi!',
           mediaKind: MediaKind.video,
-          mediaLabel: 'demo_video_hd.mp4 • 420 MB',
+          mediaLabel: 'demo_video_hd.mp4 - 420 MB',
           createdAt: DateTime.now().subtract(const Duration(hours: 5)),
           likes: 7,
         ),
@@ -220,7 +218,6 @@ class LinkyStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // 3) Profil sozlamalarida xohlagan vaqtda Ism, @nik, Bio va rasmni yangilash
   void updateProfile({
     required String name,
     required String username,
@@ -266,7 +263,6 @@ class LinkyStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // 4) Boshqa foydalanuvchiga obuna bo'lish / obunani bekor qilish
   void toggleFollow(UserProfile target) {
     final u = currentUser;
     if (u == null) return;
@@ -283,7 +279,6 @@ class LinkyStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // 5) Post qo'shish (rasm yoki hajmi cheklanmagan video)
   Future<void> addPost({
     required String caption,
     required MediaKind mediaKind,
@@ -321,7 +316,6 @@ class LinkyStore extends ChangeNotifier {
     notifyListeners();
   }
 
-  // 6) Istoriya (Story) joylash (24 soat amal qiladi)
   void addStory({
     required MediaKind mediaKind,
     required String mediaText,
@@ -428,7 +422,7 @@ class _LinkyAuthGateState extends State<LinkyAuthGate> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Linky — Telefon orqali kirish')),
+      appBar: AppBar(title: const Text('Linky - Telefon orqali kirish')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: ListView(
@@ -665,7 +659,7 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
                 controller: sizeMbCtrl,
                 keyboardType: TextInputType.number,
                 decoration: const InputDecoration(
-                  labelText: 'Hajmi (MB — cheklov yo\'q)',
+                  labelText: 'Hajmi (MB - cheklov yo\'q)',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -680,9 +674,6 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
               const SizedBox(height: 12),
               if (uploading) ...[
                 LinearProgressIndicator(value: progress),
-                              const SizedBox(height: 12),
-              if (uploading) ...[
-                LinearProgressIndicator(value: progress),
                 const SizedBox(height: 6),
                 Text('Yuklanmoqda: ${(progress * 100).round()}%'),
                 const SizedBox(height: 10),
@@ -694,9 +685,9 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
                         setLocal(() => uploading = true);
                         final mb = sizeMbCtrl.text.trim().isEmpty ? '?' : sizeMbCtrl.text.trim();
                         await widget.store.addPost(
-                          caption: captionCtrl.text,
+                                                    caption: captionCtrl.text,
                           mediaKind: kind,
-                          mediaLabel: '${fileNameCtrl.text.trim()} • $mb MB',
+                          mediaLabel: '${fileNameCtrl.text.trim()} - $mb MB',
                           onProgress: (p) => setLocal(() => progress = p),
                         );
                         if (ctx.mounted) Navigator.pop(ctx);
@@ -738,7 +729,7 @@ class FeedAndStoriesTab extends StatelessWidget {
                   showDialog(
                     context: context,
                     builder: (_) => AlertDialog(
-                      title: Text('${st.userName} — Istoriya'),
+                      title: Text('${st.userName} - Istoriya'),
                       content: Column(
                         mainAxisSize: MainAxisSize.min,
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -895,7 +886,7 @@ class UsersFollowTab extends StatelessWidget {
           child: ListTile(
             leading: CircleAvatar(child: Text(u.name[0].toUpperCase())),
             title: Text(u.name),
-            subtitle: Text('${u.username} • Obunachilar: ${u.followersCount}'),
+            subtitle: Text('${u.username} - Obunachilar: ${u.followersCount}'),
             trailing: FilledButton.tonal(
               onPressed: () => store.toggleFollow(u),
               child: Text(u.isFollowedByMe ? 'Kuzatilmoqda' : 'Kuzatish'),
@@ -1079,4 +1070,3 @@ class _StatBox extends StatelessWidget {
     );
   }
 }
-              
