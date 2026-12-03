@@ -5,7 +5,7 @@ void main() {
 }
 
 // ============================================================================
-// LINKY — TO'LIQ, XATOSIZ YIG'ILADIGAN ASOSIY KOD (lib/main.dart)
+// LINKY — TO'LIQ, XATOSIZ YIG'ILADIGAN KOD (lib/main.dart)
 // ============================================================================
 
 class LinkyApp extends StatelessWidget {
@@ -24,8 +24,6 @@ class LinkyApp extends StatelessWidget {
     );
   }
 }
-
-// --- Modellarga oid tuzilmalar ---
 
 class UserProfile {
   final String id;
@@ -65,6 +63,7 @@ class PostItem {
   final DateTime createdAt;
   int likes;
   bool likedByMe;
+  bool savedToGallery;
 
   PostItem({
     required this.id,
@@ -78,6 +77,7 @@ class PostItem {
     required this.createdAt,
     this.likes = 0,
     this.likedByMe = false,
+    this.savedToGallery = false,
   });
 }
 
@@ -90,6 +90,8 @@ class StoryItem {
   final String mediaText;
   final DateTime expiresAt;
   final List<String> viewers;
+  int likes;
+  bool likedByMe;
 
   StoryItem({
     required this.id,
@@ -100,6 +102,8 @@ class StoryItem {
     required this.mediaText,
     required this.expiresAt,
     List<String>? viewers,
+    this.likes = 0,
+    this.likedByMe = false,
   }) : viewers = viewers ?? [];
 }
 
@@ -108,12 +112,14 @@ class ChatMessageItem {
   final String senderId;
   final String text;
   final DateTime sentAt;
+  final PostItem? sharedPost;
 
   ChatMessageItem({
     required this.id,
     required this.senderId,
     required this.text,
     required this.sentAt,
+    this.sharedPost,
   });
 }
 
@@ -131,7 +137,25 @@ class ChatThreadItem {
   }) : messages = messages ?? [];
 }
 
-// --- Markaziy ma'lumotlar va holat boshqaruvi ---
+enum NoticeKind { follow, like, message, download }
+
+class NotificationItem {
+  final String id;
+  final NoticeKind kind;
+  final String title;
+  final String subtitle;
+  final DateTime createdAt;
+  bool isRead;
+
+  NotificationItem({
+    required this.id,
+    required this.kind,
+    required this.title,
+    required this.subtitle,
+    required this.createdAt,
+    this.isRead = false,
+  });
+}
 
 class LinkyStore extends ChangeNotifier {
   UserProfile? currentUser;
@@ -142,7 +166,7 @@ class LinkyStore extends ChangeNotifier {
       name: 'Aziza Karimova',
       username: '@aziza_k',
       phone: '+998901112233',
-      bio: 'Sayohat va foto-bloger',
+      bio: 'Sayohat, Reels va foto-bloger',
       followersCount: 12,
       followingCount: 5,
     ),
@@ -151,19 +175,56 @@ class LinkyStore extends ChangeNotifier {
       name: 'Jasur Aliyev',
       username: '@jasur_dev',
       phone: '+998904445566',
-      bio: 'Mobil ilovalar va videolar',
+      bio: 'Reels videolar va ilovalar',
       followersCount: 8,
       followingCount: 9,
+    ),
+    UserProfile(
+      id: 'u_malika',
+      name: 'Malika Rustamova',
+      username: '@malika_art',
+      phone: '+998907778899',
+      bio: 'Dizayn va qisqa videolar',
+      followersCount: 19,
+      followingCount: 11,
     ),
   ];
 
   final List<PostItem> posts = [];
   final List<StoryItem> stories = [];
   final List<ChatThreadItem> chats = [];
+  final List<NotificationItem> notifications = [];
   final Set<String> blockedUserIds = {};
 
   String? pendingPhone;
   String sentOtpCode = '123456';
+
+  int get unreadNotificationsCount =>
+      notifications.where((n) => !n.isRead).length;
+
+  void pushNotification({
+    required NoticeKind kind,
+    required String title,
+    required String subtitle,
+  }) {
+    notifications.insert(
+      0,
+      NotificationItem(
+        id: 'notif_${DateTime.now().microsecondsSinceEpoch}',
+        kind: kind,
+        title: title,
+        subtitle: subtitle,
+        createdAt: DateTime.now(),
+      ),
+    );
+  }
+
+  void markAllNotificationsRead() {
+    for (final n in notifications) {
+      n.isRead = true;
+    }
+    notifyListeners();
+  }
 
   Future<String> sendSmsCode(String phone) async {
     final cleaned = phone.trim();
@@ -208,32 +269,43 @@ class LinkyStore extends ChangeNotifier {
     if (posts.isEmpty) {
       posts.addAll([
         PostItem(
-          id: 'p1',
-          authorId: 'u_aziza',
-          authorName: 'Aziza Karimova',
-          authorHandle: '@aziza_k',
-          caption: 'Bugungi tonggi sayr va yangi kadrlar!',
-          mediaKind: MediaKind.image,
-          mediaLabel: 'morning_walk.jpg - 2.4 MB',
-          createdAt: DateTime.now().subtract(const Duration(hours: 2)),
-          likes: 4,
-        ),
-        PostItem(
-          id: 'p2',
+          id: 'p_reel_1',
           authorId: 'u_jasur',
           authorName: 'Jasur Aliyev',
           authorHandle: '@jasur_dev',
-          caption: 'Katta hajmli videoni sinab ko\'rdik - muammosiz yuklandi!',
+          caption: 'Yangi Reels: Samarqand kechasi va qisqa kadrlar!',
           mediaKind: MediaKind.video,
-          mediaLabel: 'demo_video_hd.mp4 - 420 MB',
+          mediaLabel: 'samarqand_reel.mp4 - 85 MB',
+          createdAt: DateTime.now().subtract(const Duration(hours: 1)),
+          likes: 14,
+        ),
+        PostItem(
+          id: 'p_img_1',
+          authorId: 'u_aziza',
+          authorName: 'Aziza Karimova',
+          authorHandle: '@aziza_k',
+          caption: 'Bugungi tonggi sayr va yangi suratlar!',
+          mediaKind: MediaKind.image,
+          mediaLabel: 'morning_walk.jpg - 2.4 MB',
+          createdAt: DateTime.now().subtract(const Duration(hours: 3)),
+          likes: 9,
+        ),
+        PostItem(
+          id: 'p_reel_2',
+          authorId: 'u_malika',
+          authorName: 'Malika Rustamova',
+          authorHandle: '@malika_art',
+          caption: 'Reels video: Ijodiy jarayondan qisqa lavha',
+          mediaKind: MediaKind.video,
+          mediaLabel: 'creative_reel.mp4 - 160 MB',
           createdAt: DateTime.now().subtract(const Duration(hours: 5)),
-          likes: 7,
+          likes: 21,
         ),
       ]);
     }
 
     if (stories.isEmpty) {
-      stories.add(
+      stories.addAll([
         StoryItem(
           id: 's_init_1',
           userId: 'u_aziza',
@@ -241,8 +313,18 @@ class LinkyStore extends ChangeNotifier {
           mediaKind: MediaKind.image,
           mediaText: 'Bugungi istoriya: Yangi loyiha ustida ishlayapmiz',
           expiresAt: DateTime.now().add(const Duration(hours: 24)),
+          likes: 3,
         ),
-      );
+        StoryItem(
+          id: 's_init_2',
+          userId: 'u_jasur',
+          userName: 'Jasur Aliyev',
+          mediaKind: MediaKind.video,
+          mediaText: 'Istoriya video: Kechki sayr va musiqa',
+          expiresAt: DateTime.now().add(const Duration(hours: 24)),
+          likes: 5,
+        ),
+      ]);
     }
 
     if (chats.isEmpty) {
@@ -255,12 +337,31 @@ class LinkyStore extends ChangeNotifier {
             ChatMessageItem(
               id: 'm1',
               senderId: 'u_aziza',
-              text: 'Salom! Linky chatiga xush kelibsiz.',
+              text: 'Salom! Reels yoki rasmlarni shu chatga yuborishingiz mumkin.',
               sentAt: DateTime.now().subtract(const Duration(minutes: 10)),
             ),
           ],
         ),
       );
+    }
+
+    if (notifications.isEmpty) {
+      notifications.addAll([
+        NotificationItem(
+          id: 'n_demo_1',
+          kind: NoticeKind.follow,
+          title: 'Sizga Aziza Karimova obuna bo\'ldi',
+          subtitle: '@aziza_k sizning sahifangizni kuzatishni boshladi',
+          createdAt: DateTime.now().subtract(const Duration(minutes: 25)),
+        ),
+        NotificationItem(
+          id: 'n_demo_2',
+          kind: NoticeKind.like,
+          title: 'Jasur Aliyev Reels/videongizga layk bosdi',
+          subtitle: '@jasur_dev sizning postingizni yoqtirdi',
+          createdAt: DateTime.now().subtract(const Duration(minutes: 12)),
+        ),
+      ]);
     }
 
     notifyListeners();
@@ -323,6 +424,12 @@ class LinkyStore extends ChangeNotifier {
       target.isFollowedByMe = true;
       target.followersCount += 1;
       u.followingCount += 1;
+
+      pushNotification(
+        kind: NoticeKind.follow,
+        title: 'Siz ${target.name} ga obuna bo\'ldingiz',
+        subtitle: 'Obuna bo\'lganda: "Sizga ${target.name} obuna bo\'ldi"',
+      );
     }
     notifyListeners();
   }
@@ -342,22 +449,43 @@ class LinkyStore extends ChangeNotifier {
     return created;
   }
 
-  void sendMessage(ChatThreadItem thread, String text) {
+  void sendMessage(ChatThreadItem thread, String text, {PostItem? sharedPost}) {
     final u = currentUser;
     if (u == null) return;
     if (blockedUserIds.contains(thread.peerId)) return;
+
     final clean = text.trim();
-    if (clean.isEmpty) return;
+    if (clean.isEmpty && sharedPost == null) return;
+
+    final finalText = clean.isNotEmpty
+        ? clean
+        : (sharedPost!.mediaKind == MediaKind.video
+            ? 'Reels yuborildi: ${sharedPost.caption}'
+            : 'Post yuborildi: ${sharedPost.caption}');
 
     thread.messages.add(
       ChatMessageItem(
-        id: 'msg_${DateTime.now().millisecondsSinceEpoch}',
+        id: 'msg_${DateTime.now().microsecondsSinceEpoch}',
         senderId: u.id,
-        text: clean,
+        text: finalText,
         sentAt: DateTime.now(),
+        sharedPost: sharedPost,
       ),
     );
+
+    pushNotification(
+      kind: NoticeKind.message,
+      title: 'Sizga ${thread.peerName} chatida xabar yuborildi',
+      subtitle: finalText,
+    );
+
     notifyListeners();
+  }
+
+  void sharePostToPeer(UserProfile peer, PostItem post) {
+    final thread = openOrCreateChat(peer);
+    if (blockedUserIds.contains(peer.id)) return;
+    sendMessage(thread, '', sharedPost: post);
   }
 
   void deleteChat(String peerId) {
@@ -398,7 +526,9 @@ class LinkyStore extends ChangeNotifier {
         authorName: u.name,
         authorHandle: u.username,
         authorAvatar: u.avatarLabel,
-        caption: caption.trim().isEmpty ? 'Yangi post' : caption.trim(),
+        caption: caption.trim().isEmpty
+            ? (mediaKind == MediaKind.video ? 'Yangi Reels' : 'Yangi post')
+            : caption.trim(),
         mediaKind: mediaKind,
         mediaLabel: mediaLabel,
         createdAt: DateTime.now(),
@@ -407,10 +537,53 @@ class LinkyStore extends ChangeNotifier {
     notifyListeners();
   }
 
+  void deletePost(String postId) {
+    posts.removeWhere((p) => p.id == postId);
+    notifyListeners();
+  }
+
   void toggleLike(PostItem post) {
+    final u = currentUser;
     post.likedByMe = !post.likedByMe;
     post.likes += post.likedByMe ? 1 : -1;
+
+    if (post.likedByMe) {
+      final who = u?.name ?? 'Foydalanuvchi';
+      final mediaType = post.mediaKind == MediaKind.video ? 'Reels/videoga' : 'rasmga';
+      pushNotification(
+        kind: NoticeKind.like,
+        title: '$who $mediaType layk bosdi',
+        subtitle: '${post.authorName}: ${post.caption}',
+      );
+    }
     notifyListeners();
+  }
+
+  void toggleStoryLike(StoryItem story) {
+    final u = currentUser;
+    story.likedByMe = !story.likedByMe;
+    story.likes += story.likedByMe ? 1 : -1;
+
+    if (story.likedByMe) {
+      final who = u?.name ?? 'Foydalanuvchi';
+      pushNotification(
+        kind: NoticeKind.like,
+        title: '$who istoriyaga layk bosdi',
+        subtitle: '${story.userName}: ${story.mediaText}',
+      );
+    }
+    notifyListeners();
+  }
+
+  String downloadPostToGallery(PostItem post) {
+    post.savedToGallery = true;
+    pushNotification(
+      kind: NoticeKind.download,
+      title: 'Galereyaga yuklab olindi',
+      subtitle: post.mediaLabel,
+    );
+    notifyListeners();
+    return 'Galereyaga saqlandi: ${post.mediaLabel}';
   }
 
   void addStory({
@@ -432,6 +605,11 @@ class LinkyStore extends ChangeNotifier {
         expiresAt: DateTime.now().add(const Duration(hours: 24)),
       ),
     );
+    notifyListeners();
+  }
+
+  void deleteStory(String storyId) {
+    stories.removeWhere((s) => s.id == storyId);
     notifyListeners();
   }
 
@@ -571,6 +749,7 @@ class _LinkyAuthGateState extends State<LinkyAuthGate> {
             ],
             if (errorText != null) ...[
               Text(errorText!, style: const TextStyle(color: Colors.red)),
+                            lor: Colors.red)),
               const SizedBox(height: 8),
             ],
             if (!codeSent)
@@ -601,7 +780,7 @@ class _LinkyAuthGateState extends State<LinkyAuthGate> {
   }
 }
 
-// --- Asosiy sahifa (Lenta + Chatlar + Kuzatuv + Profil) ---
+// --- Asosiy sahifa ---
 
 class LinkyHomeShell extends StatefulWidget {
   final LinkyStore store;
@@ -620,21 +799,20 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
       animation: widget.store,
       builder: (context, _) {
         final pages = [
-          FeedAndStoriesTab(store: widget.store),
-          ChatsListTab(store: widget.store),
-          UsersFollowTab(
+          FeedAndStoriesTab(
             store: widget.store,
-            onOpenChat: (peer) {
-              final thread = widget.store.openOrCreateChat(peer);
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => ChatRoomPage(store: widget.store, thread: thread),
-                ),
-              );
-            },
+            onSharePostToChat: (post) => _openShareToChatSheet(context, post),
           ),
+          ReelsTab(
+            store: widget.store,
+            onSharePostToChat: (post) => _openShareToChatSheet(context, post),
+          ),
+          ChatsListTab(store: widget.store),
+          NotificationsTab(store: widget.store),
           ProfileSettingsTab(store: widget.store),
         ];
+
+        final unread = widget.store.unreadNotificationsCount;
 
         return Scaffold(
           appBar: AppBar(
@@ -646,7 +824,7 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
                 onPressed: () => _openAddStoryDialog(context),
               ),
               IconButton(
-                tooltip: 'Yangi post (rasm/video)',
+                tooltip: 'Yangi Reels / post',
                 icon: const Icon(Icons.post_add),
                 onPressed: () => _openAddPostSheet(context),
               ),
@@ -656,15 +834,63 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
           bottomNavigationBar: NavigationBar(
             selectedIndex: tabIndex,
             onDestinationSelected: (i) => setState(() => tabIndex = i),
-            destinations: const [
-              NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Lenta'),
-              NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Chatlar'),
-              NavigationDestination(icon: Icon(Icons.group_outlined), label: 'Kuzatuv'),
-              NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profil'),
+            destinations: [
+              const NavigationDestination(icon: Icon(Icons.home_outlined), label: 'Lenta'),
+              const NavigationDestination(icon: Icon(Icons.movie_outlined), label: 'Reels'),
+              const NavigationDestination(icon: Icon(Icons.chat_bubble_outline), label: 'Chat'),
+              NavigationDestination(
+                icon: Badge(
+                  isLabelVisible: unread > 0,
+                  label: Text('$unread'),
+                  child: const Icon(Icons.notifications_outlined),
+                ),
+                label: 'Xabarlar',
+              ),
+              const NavigationDestination(icon: Icon(Icons.person_outline), label: 'Profil'),
             ],
           ),
         );
       },
+    );
+  }
+
+  void _openShareToChatSheet(BuildContext context, PostItem post) {
+    showModalBottomSheet(
+      context: context,
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Chatdagi odamga yuborish: ${post.caption}',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            ...widget.store.discoveryUsers.map((peer) {
+              final blocked = widget.store.isBlocked(peer.id);
+              return ListTile(
+                leading: CircleAvatar(child: Text(peer.name[0].toUpperCase())),
+                title: Text(peer.name),
+                subtitle: Text(blocked ? 'Bloklangan' : peer.username),
+                trailing: FilledButton.tonal(
+                  onPressed: blocked
+                      ? null
+                      : () {
+                          widget.store.sharePostToPeer(peer, post);
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text('${peer.name} chatiga yuborildi')),
+                          );
+                        },
+                  child: const Text('Yuborish'),
+                ),
+              );
+            }),
+          ],
+        ),
+      ),
     );
   }
 
@@ -715,13 +941,13 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
 
   void _openAddPostSheet(BuildContext context) {
     final captionCtrl = TextEditingController();
-    final fileNameCtrl = TextEditingController(text: 'large_video.mp4');
-    final sizeMbCtrl = TextEditingController(text: '350');
+    final fileNameCtrl = TextEditingController(text: 'new_reel.mp4');
+    final sizeMbCtrl = TextEditingController(text: '120');
     MediaKind kind = MediaKind.video;
     double progress = 0;
     bool uploading = false;
 
-        showModalBottomSheet(
+    showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
@@ -737,21 +963,21 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const Text(
-                'Yangi post (Rasm yoki hajmi katta video)',
+                'Yangi Reels yoki Rasm post',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 10),
               SegmentedButton<MediaKind>(
                 segments: const [
                   ButtonSegment(value: MediaKind.image, label: Text('Rasm post')),
-                  ButtonSegment(value: MediaKind.video, label: Text('Video post')),
+                  ButtonSegment(value: MediaKind.video, label: Text('Reels / Video')),
                 ],
                 selected: {kind},
                 onSelectionChanged: (s) {
                   setLocal(() {
                     kind = s.first;
                     fileNameCtrl.text =
-                        kind == MediaKind.video ? 'large_video.mp4' : 'photo_post.jpg';
+                        kind == MediaKind.video ? 'new_reel.mp4' : 'photo_post.jpg';
                   });
                 },
               ),
@@ -776,7 +1002,7 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
               TextField(
                 controller: captionCtrl,
                 decoration: const InputDecoration(
-                  labelText: 'Post izohi',
+                  labelText: 'Izoh',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -801,7 +1027,7 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
                         );
                         if (ctx.mounted) Navigator.pop(ctx);
                       },
-                child: Text(uploading ? 'Yuklanmoqda...' : 'Post joylash'),
+                child: Text(uploading ? 'Yuklanmoqda...' : 'Joylashtirish'),
               ),
             ],
           ),
@@ -811,87 +1037,345 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
   }
 }
 
-// --- Chatlar ro'yxati (O'chirish va Bloklash bilan) ---
+// --- Istoriyalar (layk va o'chirish bilan) va Postlar lentasi ---
 
-class ChatsListTab extends StatelessWidget {
+class FeedAndStoriesTab extends StatelessWidget {
   final LinkyStore store;
-  const ChatsListTab({super.key, required this.store});
+  final void Function(PostItem post) onSharePostToChat;
+  const FeedAndStoriesTab({
+    super.key,
+    required this.store,
+    required this.onSharePostToChat,
+  });
 
   @override
   Widget build(BuildContext context) {
-    if (store.chats.isEmpty) {
-      return Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: const [
-            Icon(Icons.chat_bubble_outline, size: 48, color: Colors.grey),
-            SizedBox(height: 8),
-            Text('Hali chatlar yo\'q'),
-            SizedBox(height: 4),
-            Text(
-              'Kuzatuv bo\'limidan kimnidir tanlab "Yozish" tugmasini bosing',
-              style: TextStyle(fontSize: 12, color: Colors.grey),
-            ),
-          ],
-        ),
-      );
-    }
+    final now = DateTime.now();
+    final activeStories = store.stories.where((s) => s.expiresAt.isAfter(now)).toList();
+    final myId = store.currentUser?.id;
 
-    return ListView.builder(
-      padding: const EdgeInsets.all(12),
-      itemCount: store.chats.length,
-      itemBuilder: (context, index) {
-        final c = store.chats[index];
-        final blocked = store.isBlocked(c.peerId);
-        final lastMsg =
-            c.messages.isNotEmpty ? c.messages.last.text : 'Hali xabar yozilmagan';
+    return ListView(
+      children: [
+        SizedBox(
+          height: 112,
+          child: ListView.builder(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            itemCount: activeStories.length,
+            itemBuilder: (context, index) {
+              final st = activeStories[index];
+              final isMine = myId != null && st.userId == myId;
 
-        return Card(
-          margin: const EdgeInsets.only(bottom: 10),
-          child: ListTile(
-            leading: CircleAvatar(
-              child: Text(c.peerName[0].toUpperCase()),
-            ),
-            title: Row(
-              children: [
-                Expanded(child: Text(c.peerName)),
-                if (blocked)
-                  const Chip(
-                    label: Text('Bloklangan', style: TextStyle(fontSize: 11)),
+              return GestureDetector(
+                onTap: () {
+                  store.markStoryViewed(st);
+                  showDialog(
+                    context: context,
+                    builder: (_) => StatefulBuilder(
+                      builder: (dCtx, setLocal) => AlertDialog(
+                        title: Text('${st.userName} - Istoriya'),
+                        content: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Turi: ${st.mediaKind == MediaKind.video ? "Video" : "Rasm"}'),
+                            const SizedBox(height: 8),
+                            Text(st.mediaText),
+                            const SizedBox(height: 10),
+                            Row(
+                              children: [
+                                IconButton(
+                                  icon: Icon(
+                                    st.likedByMe ? Icons.favorite : Icons.favorite_border,
+                                    color: st.likedByMe ? Colors.red : null,
+                                  ),
+                                  onPressed: () {
+                                    store.toggleStoryLike(st);
+                                    setLocal(() {});
+                                  },
+                                ),
+                                Text('Layk: ${st.likes}'),
+                              ],
+                            ),
+                            Text(
+                              'Ko\'rganlar (${st.viewers.length}): ${st.viewers.join(", ")}',
+                              style: const TextStyle(fontSize: 12, color: Colors.grey),
+                            ),
+                          ],
+                        ),
+                        actions: [
+                          if (isMine)
+                            TextButton(
+                              onPressed: () {
+                                store.deleteStory(st.id);
+                                Navigator.pop(dCtx);
+                              },
+                              child: const Text('O\'chirish', style: TextStyle(color: Colors.red)),
+                            ),
+                          TextButton(
+                            onPressed: () => Navigator.pop(dCtx),
+                            child: const Text('Yopish'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                },
+                child: Container(
+                  width: 84,
+                  margin: const EdgeInsets.only(right: 10),
+                  child: Column(
+                    children: [
+                      CircleAvatar(
+                        radius: 28,
+                        child: Icon(
+                          st.mediaKind == MediaKind.video ? Icons.play_arrow : Icons.auto_stories,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        st.userName,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12),
+                      ),
+                    ],
                   ),
-              ],
-            ),
-            subtitle: Text(
-              blocked ? 'Bu foydalanuvchi bloklangan' : lastMsg,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => ChatRoomPage(store: store, thread: c),
                 ),
               );
             },
-            trailing: PopupMenuButton<String>(
-              onSelected: (val) {
-                if (val == 'block') {
-                  store.toggleBlockUser(c.peerId);
-                } else if (val == 'delete') {
-                  store.deleteChat(c.peerId);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Chat o\'chirildi')),
-                  );
-                }
-              },
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                  value: 'block',
-                  child: Text(blocked ? 'Blokdan chiqarish' : 'Odamni bloklash'),
+          ),
+        ),
+        const Divider(height: 1),
+        ...store.posts.map((post) {
+          final isVideo = post.mediaKind == MediaKind.video;
+          final isMine = myId != null && post.authorId == myId;
+
+          return Card(
+            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      CircleAvatar(
+                        child: Text(
+                          post.authorName.isNotEmpty ? post.authorName[0].toUpperCase() : 'U',
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              post.authorName,
+                              style: const TextStyle(fontWeight: FontWeight.bold),
+                            ),
+                            Text(
+                              post.authorHandle,
+                              style: const TextStyle(fontSize: 12, color: Colors.grey),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Chip(label: Text(isVideo ? 'REELS' : 'RASM')),
+                      if (isMine)
+                        IconButton(
+                          tooltip: 'Postni o\'chirish',
+                          icon: const Icon(Icons.delete_outline, color: Colors.red),
+                          onPressed: () => store.deletePost(post.id),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  Text(post.caption),
+                  const SizedBox(height: 10),
+                  Container(
+                    height: 140,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: isVideo ? Colors.black87 : Colors.indigo.shade50,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isVideo ? Icons.movie : Icons.image,
+                            size: 36,
+                            color: isVideo ? Colors.white : Colors.indigo,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            post.mediaLabel,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: isVideo ? Colors.white : Colors.indigo.shade900,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      IconButton(
+                        icon: Icon(
+                          post.likedByMe ? Icons.favorite : Icons.favorite_border,
+                          color: post.likedByMe ? Colors.red : null,
+                        ),
+                        onPressed: () => store.toggleLike(post),
+                      ),
+                      Text('${post.likes}'),
+                      const SizedBox(width: 8),
+                      IconButton(
+                        tooltip: 'Chatga yuborish',
+                        icon: const Icon(Icons.send_outlined),
+                        onPressed: () => onSharePostToChat(post),
+                      ),
+                      IconButton(
+                        tooltip: 'Galereyaga yuklab olish',
+                        icon: Icon(
+                          post.savedToGallery ? Icons.download_done : Icons.download_outlined,
+                          color: post.savedToGallery ? Colors.green : null,
+                        ),
+                        onPressed: () {
+                          final msg = store.downloadPostToGallery(post);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(content: Text(msg)),
+                          );
+                        },
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        }),
+      ],
+    );
+  }
+}
+
+// --- Reels bo'limi ---
+
+class ReelsTab extends StatelessWidget {
+  final LinkyStore store;
+  final void Function(PostItem post) onSharePostToChat;
+  const ReelsTab({
+    super.key,
+    required this.store,
+    required this.onSharePostToChat,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final reels = store.posts.where((p) => p.mediaKind == MediaKind.video).toList();
+    final myId = store.currentUser?.id;
+
+    if (reels.isEmpty) {
+      return const Center(child: Text('Hali Reels videolar yo\'q'));
+    }
+
+        .builder(
+      padding: const EdgeInsets.all(12),
+      itemCount: reels.length,
+      itemBuilder: (context, index) {
+        final reel = reels[index];
+        final isMine = myId != null && reel.authorId == myId;
+
+        return Card(
+          margin: const EdgeInsets.only(bottom: 14),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    CircleAvatar(child: Text(reel.authorName[0].toUpperCase())),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(reel.authorName, style: const TextStyle(fontWeight: FontWeight.bold)),
+                          Text(reel.authorHandle, style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                        ],
+                      ),
+                    ),
+                    const Chip(label: Text('REELS')),
+                    if (isMine)
+                      IconButton(
+                        tooltip: 'Reelsni o\'chirish',
+                        icon: const Icon(Icons.delete_outline, color: Colors.red),
+                        onPressed: () => store.deletePost(reel.id),
+                      ),
+                  ],
                 ),
-                const PopupMenuItem(
-                  value: 'delete',
-                  child: Text('Chatni o\'chirish'),
+                const SizedBox(height: 10),
+                Text(reel.caption),
+                const SizedBox(height: 10),
+                Container(
+                  height: 210,
+                  width: double.infinity,
+                  decoration: BoxDecoration(
+                    color: Colors.black87,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(Icons.play_circle_fill, size: 54, color: Colors.white),
+                        const SizedBox(height: 8),
+                        Text(
+                          reel.mediaLabel,
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(
+                        reel.likedByMe ? Icons.favorite : Icons.favorite_border,
+                        color: reel.likedByMe ? Colors.red : null,
+                      ),
+                      onPressed: () => store.toggleLike(reel),
+                    ),
+                    Text('${reel.likes}'),
+                    const SizedBox(width: 12),
+                    FilledButton.tonalIcon(
+                      onPressed: () => onSharePostToChat(reel),
+                      icon: const Icon(Icons.send),
+                      label: const Text('Chatga yuborish'),
+                    ),
+                    const Spacer(),
+                    IconButton(
+                      tooltip: 'Galereyaga yuklab olish',
+                      icon: Icon(
+                        reel.savedToGallery ? Icons.download_done : Icons.download,
+                        color: reel.savedToGallery ? Colors.green : null,
+                      ),
+                      onPressed: () {
+                        final msg = store.downloadPostToGallery(reel);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(content: Text(msg)),
+                        );
+                      },
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -902,7 +1386,154 @@ class ChatsListTab extends StatelessWidget {
   }
 }
 
-// --- Chat yozishish oynasi (Xabar yozish, Chatni o'chirish, Bloklash) ---
+// --- Chatlar, qidiruv, obuna, o'chirish va bloklash ---
+
+class ChatsListTab extends StatefulWidget {
+  final LinkyStore store;
+  const ChatsListTab({super.key, required this.store});
+
+  @override
+  State<ChatsListTab> createState() => _ChatsListTabState();
+}
+
+class _ChatsListTabState extends State<ChatsListTab> {
+  final TextEditingController searchCtrl = TextEditingController();
+  String query = '';
+
+  @override
+  void dispose() {
+    searchCtrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final q = query.trim().toLowerCase();
+    final filteredUsers = q.isEmpty
+        ? widget.store.discoveryUsers
+        : widget.store.discoveryUsers.where((u) {
+            return u.name.toLowerCase().contains(q) ||
+                u.username.toLowerCase().contains(q);
+          }).toList();
+
+    return ListView(
+      padding: const EdgeInsets.all(12),
+      children: [
+        TextField(
+          controller: searchCtrl,
+          onChanged: (v) => setState(() => query = v),
+          decoration: const InputDecoration(
+            hintText: 'Ism yoki @nik bo\'yicha qidirish...',
+            prefixIcon: Icon(Icons.search),
+            border: OutlineInputBorder(),
+          ),
+        ),
+        const SizedBox(height: 12),
+        const Text(
+          'Foydalanuvchilar (obuna va chat)',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        ...filteredUsers.map((peer) {
+          final blocked = widget.store.isBlocked(peer.id);
+          return Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: CircleAvatar(child: Text(peer.name[0].toUpperCase())),
+              title: Text(peer.name),
+              subtitle: Text('${peer.username} - Obunachilar: ${peer.followersCount}'),
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    tooltip: 'Chat ochish',
+                    icon: const Icon(Icons.chat_outlined),
+                    onPressed: () {
+                      final thread = widget.store.openOrCreateChat(peer);
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => ChatRoomPage(store: widget.store, thread: thread),
+                        ),
+                      );
+                    },
+                  ),
+                  FilledButton.tonal(
+                    onPressed: () => widget.store.toggleFollow(peer),
+                    child: Text(peer.isFollowedByMe ? 'Obuna bo\'lingan' : 'Obuna'),
+                  ),
+                ],
+              ),
+              tileColor: blocked ? Colors.red.shade50 : null,
+            ),
+          );
+        }),
+        const SizedBox(height: 12),
+        const Text(
+          'Faol chatlar',
+          style: TextStyle(fontWeight: FontWeight.bold),
+        ),
+        const SizedBox(height: 8),
+        if (widget.store.chats.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Center(child: Text('Hali ochiq chatlar yo\'q')),
+          )
+        else
+          ...widget.store.chats.map((c) {
+            final blocked = widget.store.isBlocked(c.peerId);
+            final lastMsg =
+                c.messages.isNotEmpty ? c.messages.last.text : 'Hali xabar yozilmagan';
+            return Card(
+              margin: const EdgeInsets.only(bottom: 8),
+              child: ListTile(
+                leading: CircleAvatar(child: Text(c.peerName[0].toUpperCase())),
+                title: Row(
+                  children: [
+                    Expanded(child: Text(c.peerName)),
+                    if (blocked)
+                      const Chip(label: Text('Bloklangan', style: TextStyle(fontSize: 11))),
+                  ],
+                ),
+                subtitle: Text(
+                  blocked ? 'Bu foydalanuvchi bloklangan' : lastMsg,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ChatRoomPage(store: widget.store, thread: c),
+                    ),
+                  );
+                },
+                trailing: PopupMenuButton<String>(
+                  onSelected: (val) {
+                    if (val == 'block') {
+                      widget.store.toggleBlockUser(c.peerId);
+                    } else if (val == 'delete') {
+                      widget.store.deleteChat(c.peerId);
+                    }
+                  },
+                  itemBuilder: (_) => [
+                    PopupMenuItem(
+                      value: 'block',
+                      child: Text(blocked ? 'Blokdan chiqarish' : 'Odamni bloklash'),
+                    ),
+                    const PopupMenuItem(
+                      value: 'delete',
+                      child: Text('Chatni o\'chirish'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }),
+      ],
+    );
+  }
+}
+
+// --- Chat oynasi ---
 
 class ChatRoomPage extends StatefulWidget {
   final LinkyStore store;
@@ -1007,9 +1638,26 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
                           color: isMine ? Colors.indigo : Colors.grey.shade200,
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: Text(
-                          m.text,
-                          style: TextStyle(color: isMine ? Colors.white : Colors.black87),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            if (m.sharedPost != null)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 4),
+                                child: Text(
+                                  '[${m.sharedPost!.mediaKind == MediaKind.video ? "REELS" : "POST"}: ${m.sharedPost!.mediaLabel}]',
+                                  style: TextStyle(
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.bold,
+                                    color: isMine ? Colors.amberAccent : Colors.indigo,
+                                  ),
+                                ),
+                              ),
+                            Text(
+                              m.text,
+                              style: TextStyle(color: isMine ? Colors.white : Colors.black87),
+                            ),
+                          ],
                         ),
                       ),
                     );
@@ -1053,210 +1701,63 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   }
 }
 
-// --- Istoriyalar va Postlar lentasi ---
+// --- Bildirishnomalar bo'limi ---
 
-class FeedAndStoriesTab extends StatelessWidget {
+class NotificationsTab extends StatelessWidget {
   final LinkyStore store;
-  const FeedAndStoriesTab({super.key, required this.store});
+  const NotificationsTab({super.key, required this.store});
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final activeStories = store.stories.where((s) => s.expiresAt.isAfter(now)).toList();
-
-    return ListView(
+    return Column(
       children: [
-        SizedBox(
-          height: 104,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            itemCount: activeStories.length,
-            itemBuilder: (context, index) {
-              final st = activeStories[index];
-              return GestureDetector(
-                onTap: () {
-                  store.markStoryViewed(st);
-                  showDialog(
-                    context: context,
-                    builder: (_) => AlertDialog(
-                      title: Text('${st.userName} - Istoriya'),
-                      content: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Turi: ${st.mediaKind == MediaKind.video ? "Video" : "Rasm"}'),
-                          const SizedBox(height: 8),
-                          Text(st.mediaText),
-                          const SizedBox(height: 10),
-                          Text(
-                            'Ko\'rganlar (${st.viewers.length}): ${st.viewers.join(", ")}',
-                            style: const TextStyle(fontSize: 12, color: Colors.grey),
-                          ),
-                        ],
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(context),
-                          child: const Text('Yopish'),
-                        ),
-                      ],
-                    ),
-                  );
-                },
-                child: Container(
-                  width: 82,
-                  margin: const EdgeInsets.only(right: 10),
-                  child: Column(
-                    children: [
-                      CircleAvatar(
-                        radius: 28,
-                        child: Icon(
-                          st.mediaKind == MediaKind.video ? Icons.play_arrow : Icons.auto_stories,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        st.userName,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(fontSize: 12),
-                      ),
-                    ],
-                  ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+          child: Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Bildirishnomalar',
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
-              );
-            },
+              ),
+              TextButton(
+                onPressed: store.markAllNotificationsRead,
+                child: const Text('Barchasini o\'qilgan qilish'),
+              ),
+            ],
           ),
         ),
-        const Divider(height: 1),
-        ...store.posts.map((post) {
-          final isVideo = post.mediaKind == MediaKind.video;
-          return Card(
-            margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      CircleAvatar(
-                        child: Text(
-                          post.authorName.isNotEmpty ? post.authorName[0].toUpperCase() : 'U',
+        Expanded(
+          child: store.notifications.isEmpty
+              ? const Center(child: Text('Hali bildirishnomalar yo\'q'))
+              : ListView.builder(
+                  padding: const EdgeInsets.all(12),
+                  itemCount: store.notifications.length,
+                  itemBuilder: (context, index) {
+                    final n = store.notifications[index];
+                    IconData ic = Icons.notifications;
+                    if (n.kind == NoticeKind.follow) ic = Icons.person_add;
+                    if (n.kind == NoticeKind.like) ic = Icons.favorite;
+                    if (n.kind == NoticeKind.message) ic = Icons.sms;
+                    if (n.kind == NoticeKind.download) ic = Icons.download_done;
+
+                    return Card(
+                      color: n.isRead ? null : Colors.indigo.shade50,
+                      margin: const EdgeInsets.only(bottom: 8),
+                      child: ListTile(
+                        leading: CircleAvatar(child: Icon(ic)),
+                        title: Text(
+                          n.title,
+                          style: const TextStyle(fontWeight: FontWeight.w600),
                         ),
+                        subtitle: Text(n.subtitle),
                       ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              post.authorName,
-                              style: const TextStyle(fontWeight: FontWeight.bold),
-                            ),
-                            Text(
-                              post.authorHandle,
-                              style: const TextStyle(fontSize: 12, color: Colors.grey),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Chip(label: Text(isVideo ? 'VIDEO' : 'RASM')),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  Text(post.caption),
-                  const SizedBox(height: 10),
-                  Container(
-                    height: 140,
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      color: isVideo ? Colors.black87 : Colors.indigo.shade50,
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Center(
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            isVideo ? Icons.videocam : Icons.image,
-                            size: 36,
-                            color: isVideo ? Colors.white : Colors.indigo,
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            post.mediaLabel,
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: isVideo ? Colors.white : Colors.indigo.shade900,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      IconButton(
-                        icon: Icon(
-                          post.likedByMe ? Icons.favorite : Icons.favorite_border,
-                          color: post.likedByMe ? Colors.red : null,
-                        ),
-                        onPressed: () => store.toggleLike(post),
-                      ),
-                      Text('${post.likes}'),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          );
-        }),
+                    );
+                  },
+                ),
+        ),
       ],
-    );
-  }
-}
-
-// --- Boshqalarni kuzatish va yozish ---
-
-class UsersFollowTab extends StatelessWidget {
-  final LinkyStore store;
-  final void Function(UserProfile peer) onOpenChat;
-  const UsersFollowTab({super.key, required this.store, required this.onOpenChat});
-
-  @override
-  Widget build(BuildContext context) {
-    return ListView.builder(
-      padding: const EdgeInsets.all(12),
-      itemCount: store.discoveryUsers.length,
-      itemBuilder: (context, index) {
-        final u = store.discoveryUsers[index];
-        return Card(
-          margin: const EdgeInsets.only(bottom: 10),
-          child: ListTile(
-            leading: CircleAvatar(child: Text(u.name[0].toUpperCase())),
-            title: Text(u.name),
-            subtitle: Text('${u.username} - Obunachilar: ${u.followersCount}'),
-            trailing: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: 'Xabar yozish',
-                  icon: const Icon(Icons.chat_outlined),
-                  onPressed: () => onOpenChat(u),
-                ),
-                FilledButton.tonal(
-                  onPressed: () => store.toggleFollow(u),
-                  child: Text(u.isFollowedByMe ? 'Kuzatilmoqda' : 'Kuzatish'),
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }
@@ -1274,7 +1775,7 @@ class ProfileSettingsTab extends StatefulWidget {
 class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
   late TextEditingController nameCtrl;
   late TextEditingController handleCtrl;
-    late TextEditingController bioCtrl;
+  late TextEditingController bioCtrl;
   String? selectedAvatar;
 
   @override
@@ -1341,8 +1842,7 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
                     : Text(
                         u.name.isNotEmpty ? u.name[0].toUpperCase() : 'U',
                         style: const TextStyle(fontSize: 28),
-                      ),
-              ),
+                                    ),
               const SizedBox(height: 8),
               Text(
                 u.name,
@@ -1433,3 +1933,5 @@ class _StatBox extends StatelessWidget {
     );
   }
 }
+          
+      
