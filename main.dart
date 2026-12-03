@@ -1,13 +1,11 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:image_picker/image_picker.dart';
 
 void main() {
   runApp(const LinkyApp());
 }
 
 // ============================================================================
-// LINKY — TO'LIQ KOD (SMS, 0 OBUNACHI, PROFIL/NIK, RASM/VIDEO POST, ISTORIYA, CHAT + BLOK + O'CHIRISH)
+// LINKY — TO'LIQ, XATOSIZ YIG'ILADIGAN ASOSIY KOD (lib/main.dart)
 // ============================================================================
 
 class LinkyApp extends StatelessWidget {
@@ -27,13 +25,15 @@ class LinkyApp extends StatelessWidget {
   }
 }
 
+// --- Modellarga oid tuzilmalar ---
+
 class UserProfile {
   final String id;
   String name;
   String username;
   String phone;
   String bio;
-  String? avatarUrl;
+  String? avatarLabel;
   int followersCount;
   int followingCount;
   bool isFollowedByMe;
@@ -44,7 +44,7 @@ class UserProfile {
     required this.username,
     required this.phone,
     this.bio = '',
-    this.avatarUrl,
+    this.avatarLabel,
     this.followersCount = 0,
     this.followingCount = 0,
     this.isFollowedByMe = false,
@@ -62,7 +62,6 @@ class PostItem {
   final String caption;
   final MediaKind mediaKind;
   final String mediaLabel;
-  final String? localFilePath;
   final DateTime createdAt;
   int likes;
   bool likedByMe;
@@ -76,7 +75,6 @@ class PostItem {
     required this.caption,
     required this.mediaKind,
     required this.mediaLabel,
-    this.localFilePath,
     required this.createdAt,
     this.likes = 0,
     this.likedByMe = false,
@@ -90,7 +88,6 @@ class StoryItem {
   String? userAvatar;
   final MediaKind mediaKind;
   final String mediaText;
-  final String? localFilePath;
   final DateTime expiresAt;
   final List<String> viewers;
 
@@ -101,7 +98,6 @@ class StoryItem {
     this.userAvatar,
     required this.mediaKind,
     required this.mediaText,
-    this.localFilePath,
     required this.expiresAt,
     List<String>? viewers,
   }) : viewers = viewers ?? [];
@@ -134,6 +130,8 @@ class ChatThreadItem {
     List<ChatMessageItem>? messages,
   }) : messages = messages ?? [];
 }
+
+// --- Markaziy ma'lumotlar va holat boshqaruvi ---
 
 class LinkyStore extends ChangeNotifier {
   UserProfile? currentUser;
@@ -172,7 +170,7 @@ class LinkyStore extends ChangeNotifier {
     if (cleaned.length < 9) {
       throw Exception('Telefon raqamni to\'liq kiriting');
     }
-    await Future.delayed(const Duration(milliseconds: 400));
+    await Future.delayed(const Duration(milliseconds: 350));
     pendingPhone = cleaned;
     sentOtpCode = '123456';
     notifyListeners();
@@ -201,7 +199,7 @@ class LinkyStore extends ChangeNotifier {
       username: '@linky_$suffix',
       phone: phone,
       bio: 'Salom! Men Linky\'daman.',
-      avatarUrl: null,
+      avatarLabel: null,
       followersCount: 0,
       followingCount: 0,
       isFollowedByMe: false,
@@ -272,7 +270,7 @@ class LinkyStore extends ChangeNotifier {
     required String name,
     required String username,
     required String bio,
-    String? avatarUrl,
+    String? avatarLabel,
   }) {
     final u = currentUser;
     if (u == null) return;
@@ -291,22 +289,22 @@ class LinkyStore extends ChangeNotifier {
     }
 
     u.bio = bio.trim();
-    if (avatarUrl != null) {
-      u.avatarUrl = avatarUrl;
+    if (avatarLabel != null) {
+      u.avatarLabel = avatarLabel;
     }
 
     for (final p in posts) {
       if (p.authorId == u.id) {
         p.authorName = u.name;
         p.authorHandle = u.username;
-        p.authorAvatar = u.avatarUrl;
+        p.authorAvatar = u.avatarLabel;
       }
     }
 
     for (final s in stories) {
       if (s.userId == u.id) {
         s.userName = u.name;
-        s.userAvatar = u.avatarUrl;
+        s.userAvatar = u.avatarLabel;
       }
     }
 
@@ -382,33 +380,14 @@ class LinkyStore extends ChangeNotifier {
     required String caption,
     required MediaKind mediaKind,
     required String mediaLabel,
-    String? localFilePath,
     required void Function(double progress) onProgress,
   }) async {
     final u = currentUser;
     if (u == null) return;
 
-    if (localFilePath != null && localFilePath.isNotEmpty) {
-      final file = File(localFilePath);
-      if (await file.exists()) {
-        final totalBytes = await file.length();
-        int sentBytes = 0;
-        if (totalBytes > 0) {
-          await for (final chunk in file.openRead()) {
-            sentBytes += chunk.length;
-            onProgress((sentBytes / totalBytes).clamp(0.0, 1.0));
-          }
-        } else {
-          onProgress(1.0);
-        }
-      } else {
-        onProgress(1.0);
-      }
-    } else {
-      for (int step = 1; step <= 5; step++) {
-        await Future.delayed(const Duration(milliseconds: 140));
-        onProgress(step / 5);
-      }
+    for (int step = 1; step <= 5; step++) {
+      await Future.delayed(const Duration(milliseconds: 140));
+      onProgress(step / 5);
     }
 
     posts.insert(
@@ -418,11 +397,10 @@ class LinkyStore extends ChangeNotifier {
         authorId: u.id,
         authorName: u.name,
         authorHandle: u.username,
-        authorAvatar: u.avatarUrl,
+        authorAvatar: u.avatarLabel,
         caption: caption.trim().isEmpty ? 'Yangi post' : caption.trim(),
         mediaKind: mediaKind,
         mediaLabel: mediaLabel,
-        localFilePath: localFilePath,
         createdAt: DateTime.now(),
       ),
     );
@@ -438,7 +416,6 @@ class LinkyStore extends ChangeNotifier {
   void addStory({
     required MediaKind mediaKind,
     required String mediaText,
-    String? localFilePath,
   }) {
     final u = currentUser;
     if (u == null) return;
@@ -449,10 +426,9 @@ class LinkyStore extends ChangeNotifier {
         id: 'story_${DateTime.now().millisecondsSinceEpoch}',
         userId: u.id,
         userName: u.name,
-        userAvatar: u.avatarUrl,
+        userAvatar: u.avatarLabel,
         mediaKind: mediaKind,
         mediaText: mediaText.trim().isEmpty ? 'Yangi istoriya' : mediaText.trim(),
-        localFilePath: localFilePath,
         expiresAt: DateTime.now().add(const Duration(hours: 24)),
       ),
     );
@@ -637,7 +613,6 @@ class LinkyHomeShell extends StatefulWidget {
 
 class _LinkyHomeShellState extends State<LinkyHomeShell> {
   int tabIndex = 0;
-  final ImagePicker _picker = ImagePicker();
 
   @override
   Widget build(BuildContext context) {
@@ -658,7 +633,7 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
               );
             },
           ),
-          ProfileSettingsTab(store: widget.store, picker: _picker),
+          ProfileSettingsTab(store: widget.store),
         ];
 
         return Scaffold(
@@ -696,7 +671,6 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
   void _openAddStoryDialog(BuildContext context) {
     final textCtrl = TextEditingController();
     MediaKind kind = MediaKind.image;
-    String? pickedPath;
 
     showDialog(
       context: context,
@@ -715,32 +689,6 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
                 onSelectionChanged: (s) => setLocal(() => kind = s.first),
               ),
               const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () async {
-                  final XFile? file = kind == MediaKind.video
-                                            ? await _picker.pickVideo(source: ImageSource.gallery)
-                      : await _picker.pickImage(source: ImageSource.gallery);
-                  if (file != null) {
-                    setLocal(() {
-                      pickedPath = file.path;
-                      if (textCtrl.text.trim().isEmpty) {
-                        textCtrl.text = file.name;
-                      }
-                    });
-                  }
-                },
-                icon: const Icon(Icons.photo_library),
-                label: Text(pickedPath == null ? 'Galereyadan tanlash' : 'Boshqa fayl tanlash'),
-              ),
-              if (pickedPath != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    'Tanlandi: ${pickedPath!.split('/').last}',
-                    style: const TextStyle(fontSize: 12, color: Colors.indigo),
-                  ),
-                ),
-              const SizedBox(height: 10),
               TextField(
                 controller: textCtrl,
                 decoration: const InputDecoration(
@@ -754,11 +702,7 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Bekor')),
             FilledButton(
               onPressed: () {
-                widget.store.addStory(
-                  mediaKind: kind,
-                  mediaText: textCtrl.text,
-                  localFilePath: pickedPath,
-                );
+                widget.store.addStory(mediaKind: kind, mediaText: textCtrl.text);
                 Navigator.pop(ctx);
               },
               child: const Text('Joylashtirish'),
@@ -771,13 +715,13 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
 
   void _openAddPostSheet(BuildContext context) {
     final captionCtrl = TextEditingController();
+    final fileNameCtrl = TextEditingController(text: 'large_video.mp4');
+    final sizeMbCtrl = TextEditingController(text: '350');
     MediaKind kind = MediaKind.video;
-    String? pickedPath;
-    String mediaLabel = 'Hali fayl tanlanmagan';
     double progress = 0;
     bool uploading = false;
 
-    showModalBottomSheet(
+        showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       builder: (ctx) => StatefulBuilder(
@@ -806,39 +750,29 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
                 onSelectionChanged: (s) {
                   setLocal(() {
                     kind = s.first;
+                    fileNameCtrl.text =
+                        kind == MediaKind.video ? 'large_video.mp4' : 'photo_post.jpg';
                   });
                 },
               ),
               const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: uploading
-                    ? null
-                    : () async {
-                        final XFile? file = kind == MediaKind.video
-                            ? await _picker.pickVideo(source: ImageSource.gallery)
-                            : await _picker.pickImage(source: ImageSource.gallery);
-                        if (file != null) {
-                          final lenBytes = await File(file.path).length();
-                          final mb = (lenBytes / (1024 * 1024)).toStringAsFixed(1);
-                          setLocal(() {
-                            pickedPath = file.path;
-                            mediaLabel = '${file.name} - $mb MB';
-                          });
-                        }
-                      },
-                icon: const Icon(Icons.video_library),
-                label: Text(
-                  kind == MediaKind.video
-                      ? 'Galereyadan video tanlash (hajm cheklovsiz)'
-                      : 'Galereyadan rasm tanlash',
+              TextField(
+                controller: fileNameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Fayl nomi',
+                  border: OutlineInputBorder(),
                 ),
               ),
               const SizedBox(height: 8),
-              Text(
-                'Fayl: $mediaLabel',
-                style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w500),
+              TextField(
+                controller: sizeMbCtrl,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Hajmi (MB - cheklov yo\'q)',
+                  border: OutlineInputBorder(),
+                ),
               ),
-              const SizedBox(height: 10),
+              const SizedBox(height: 8),
               TextField(
                 controller: captionCtrl,
                 decoration: const InputDecoration(
@@ -857,18 +791,12 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
                 onPressed: uploading
                     ? null
                     : () async {
-                        if (pickedPath == null) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Avval galereyadan rasm yoki video tanlang')),
-                          );
-                          return;
-                        }
                         setLocal(() => uploading = true);
+                        final mb = sizeMbCtrl.text.trim().isEmpty ? '?' : sizeMbCtrl.text.trim();
                         await widget.store.addPost(
                           caption: captionCtrl.text,
                           mediaKind: kind,
-                          mediaLabel: mediaLabel,
-                          localFilePath: pickedPath,
+                          mediaLabel: '${fileNameCtrl.text.trim()} - $mb MB',
                           onProgress: (p) => setLocal(() => progress = p),
                         );
                         if (ctx.mounted) Navigator.pop(ctx);
@@ -1146,11 +1074,6 @@ class FeedAndStoriesTab extends StatelessWidget {
             itemCount: activeStories.length,
             itemBuilder: (context, index) {
               final st = activeStories[index];
-              final hasLocalImage =
-                  st.mediaKind == MediaKind.image &&
-                  st.localFilePath != null &&
-                  File(st.localFilePath!).existsSync();
-
               return GestureDetector(
                 onTap: () {
                   store.markStoryViewed(st);
@@ -1163,17 +1086,6 @@ class FeedAndStoriesTab extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text('Turi: ${st.mediaKind == MediaKind.video ? "Video" : "Rasm"}'),
-                          if (hasLocalImage) ...[
-                            const SizedBox(height: 8),
-                            ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: Image.file(
-                                File(st.localFilePath!),
-                                height: 150,
-                                fit: BoxFit.cover,
-                              ),
-                            ),
-                          ],
                           const SizedBox(height: 8),
                           Text(st.mediaText),
                           const SizedBox(height: 10),
@@ -1199,14 +1111,9 @@ class FeedAndStoriesTab extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: 28,
-                        backgroundImage: hasLocalImage ? FileImage(File(st.localFilePath!)) : null,
-                        child: hasLocalImage
-                            ? null
-                            : Icon(
-                                st.mediaKind == MediaKind.video
-                                    ? Icons.play_arrow
-                                    : Icons.auto_stories,
-                              ),
+                        child: Icon(
+                          st.mediaKind == MediaKind.video ? Icons.play_arrow : Icons.auto_stories,
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
@@ -1225,11 +1132,6 @@ class FeedAndStoriesTab extends StatelessWidget {
         const Divider(height: 1),
         ...store.posts.map((post) {
           final isVideo = post.mediaKind == MediaKind.video;
-          final hasLocalImage =
-              !isVideo &&
-              post.localFilePath != null &&
-              File(post.localFilePath!).existsSync();
-
           return Card(
             margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
             child: Padding(
@@ -1256,7 +1158,7 @@ class FeedAndStoriesTab extends StatelessWidget {
                             Text(
                               post.authorHandle,
                               style: const TextStyle(fontSize: 12, color: Colors.grey),
-                                               ),
+                            ),
                           ],
                         ),
                       ),
@@ -1266,46 +1168,35 @@ class FeedAndStoriesTab extends StatelessWidget {
                   const SizedBox(height: 10),
                   Text(post.caption),
                   const SizedBox(height: 10),
-                  if (hasLocalImage)
-                    ClipRRect(
+                  Container(
+                    height: 140,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: isVideo ? Colors.black87 : Colors.indigo.shade50,
                       borderRadius: BorderRadius.circular(10),
-                      child: Image.file(
-                        File(post.localFilePath!),
-                        height: 200,
-                        width: double.infinity,
-                        fit: BoxFit.cover,
-                      ),
-                    )
-                  else
-                    Container(
-                      height: 140,
-                      width: double.infinity,
-                      decoration: BoxDecoration(
-                        color: isVideo ? Colors.black87 : Colors.indigo.shade50,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
-                              isVideo ? Icons.videocam : Icons.image,
-                              size: 36,
-                              color: isVideo ? Colors.white : Colors.indigo,
+                    ),
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            isVideo ? Icons.videocam : Icons.image,
+                            size: 36,
+                            color: isVideo ? Colors.white : Colors.indigo,
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            post.mediaLabel,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: isVideo ? Colors.white : Colors.indigo.shade900,
+                              fontWeight: FontWeight.w500,
                             ),
-                            const SizedBox(height: 6),
-                            Text(
-                              post.mediaLabel,
-                              textAlign: TextAlign.center,
-                              style: TextStyle(
-                                color: isVideo ? Colors.white : Colors.indigo.shade900,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                          ],
-                        ),
+                          ),
+                        ],
                       ),
                     ),
+                  ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -1374,8 +1265,7 @@ class UsersFollowTab extends StatelessWidget {
 
 class ProfileSettingsTab extends StatefulWidget {
   final LinkyStore store;
-  final ImagePicker picker;
-  const ProfileSettingsTab({super.key, required this.store, required this.picker});
+  const ProfileSettingsTab({super.key, required this.store});
 
   @override
   State<ProfileSettingsTab> createState() => _ProfileSettingsTabState();
@@ -1384,7 +1274,7 @@ class ProfileSettingsTab extends StatefulWidget {
 class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
   late TextEditingController nameCtrl;
   late TextEditingController handleCtrl;
-  late TextEditingController bioCtrl;
+    late TextEditingController bioCtrl;
   String? selectedAvatar;
 
   @override
@@ -1394,7 +1284,7 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
     nameCtrl = TextEditingController(text: u.name);
     handleCtrl = TextEditingController(text: u.username);
     bioCtrl = TextEditingController(text: u.bio);
-    selectedAvatar = u.avatarUrl;
+    selectedAvatar = u.avatarLabel;
   }
 
   @override
@@ -1423,7 +1313,7 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
       name: nameCtrl.text,
       username: handleCtrl.text,
       bio: bioCtrl.text,
-      avatarUrl: selectedAvatar,
+      avatarLabel: selectedAvatar,
     );
 
     handleCtrl.text = widget.store.currentUser!.username;
@@ -1437,7 +1327,6 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
   @override
   Widget build(BuildContext context) {
     final u = widget.store.currentUser!;
-    final hasAvatarFile = selectedAvatar != null && File(selectedAvatar!).existsSync();
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -1447,9 +1336,8 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
             children: [
               CircleAvatar(
                 radius: 40,
-                backgroundImage: hasAvatarFile ? FileImage(File(selectedAvatar!)) : null,
-                child: hasAvatarFile
-                    ? null
+                child: selectedAvatar != null
+                    ? const Icon(Icons.check_circle, size: 36)
                     : Text(
                         u.name.isNotEmpty ? u.name[0].toUpperCase() : 'U',
                         style: const TextStyle(fontSize: 28),
@@ -1466,16 +1354,12 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
               ),
               const SizedBox(height: 8),
               OutlinedButton.icon(
-                onPressed: () async {
-                  final XFile? picked =
-                      await widget.picker.pickImage(source: ImageSource.gallery);
-                  if (picked != null) {
-                    selectedAvatar = picked.path;
-                    _saveNow();
-                  }
+                onPressed: () {
+                  selectedAvatar = 'avatar_${DateTime.now().millisecondsSinceEpoch}';
+                  _saveNow();
                 },
                 icon: const Icon(Icons.photo_camera),
-                label: const Text('Galereyadan profil rasm qo\'yish'),
+                label: const Text('Profil rasm belgisini o\'zgartirish'),
               ),
             ],
           ),
