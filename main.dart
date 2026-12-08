@@ -5,7 +5,7 @@ void main() {
 }
 
 // ============================================================================
-// LINKY — TO'LIQ, XATOSIZ YIG'ILADIGAN KOD (lib/main.dart)
+// LINKY — INSTAGRAM USLUBIDAGI TO'LIQ KOD (lib/main.dart)
 // ============================================================================
 
 class LinkyApp extends StatelessWidget {
@@ -629,8 +629,6 @@ class LinkyStore extends ChangeNotifier {
   }
 }
 
-// --- Kirish va SMS sahifasi ---
-
 class LinkyAuthGate extends StatefulWidget {
   const LinkyAuthGate({super.key});
 
@@ -749,7 +747,6 @@ class _LinkyAuthGateState extends State<LinkyAuthGate> {
             ],
             if (errorText != null) ...[
               Text(errorText!, style: const TextStyle(color: Colors.red)),
-                            lor: Colors.red)),
               const SizedBox(height: 8),
             ],
             if (!codeSent)
@@ -779,8 +776,6 @@ class _LinkyAuthGateState extends State<LinkyAuthGate> {
     );
   }
 }
-
-// --- Asosiy sahifa ---
 
 class LinkyHomeShell extends StatefulWidget {
   final LinkyStore store;
@@ -1022,7 +1017,7 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
                         await widget.store.addPost(
                           caption: captionCtrl.text,
                           mediaKind: kind,
-                          mediaLabel: '${fileNameCtrl.text.trim()} - $mb MB',
+                          mediaLabel: '${fileNameCtrl.text.trim()} -$mb MB',
                           onProgress: (p) => setLocal(() => progress = p),
                         );
                         if (ctx.mounted) Navigator.pop(ctx);
@@ -1036,8 +1031,6 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
     );
   }
 }
-
-// --- Istoriyalar (layk va o'chirish bilan) va Postlar lentasi ---
 
 class FeedAndStoriesTab extends StatelessWidget {
   final LinkyStore store;
@@ -1098,7 +1091,7 @@ class FeedAndStoriesTab extends StatelessWidget {
                               ],
                             ),
                             Text(
-                              'Ko\'rganlar (${st.viewers.length}): ${st.viewers.join(", ")}',
+                              'Ko\'rganlar (${st.viewers.length}):${st.viewers.join(", ")}',
                               style: const TextStyle(fontSize: 12, color: Colors.grey),
                             ),
                           ],
@@ -1264,8 +1257,6 @@ class FeedAndStoriesTab extends StatelessWidget {
   }
 }
 
-// --- Reels bo'limi ---
-
 class ReelsTab extends StatelessWidget {
   final LinkyStore store;
   final void Function(PostItem post) onSharePostToChat;
@@ -1284,7 +1275,7 @@ class ReelsTab extends StatelessWidget {
       return const Center(child: Text('Hali Reels videolar yo\'q'));
     }
 
-        .builder(
+        ListView.builder(
       padding: const EdgeInsets.all(12),
       itemCount: reels.length,
       itemBuilder: (context, index) {
@@ -1386,8 +1377,6 @@ class ReelsTab extends StatelessWidget {
   }
 }
 
-// --- Chatlar, qidiruv, obuna, o'chirish va bloklash ---
-
 class ChatsListTab extends StatefulWidget {
   final LinkyStore store;
   const ChatsListTab({super.key, required this.store});
@@ -1441,7 +1430,7 @@ class _ChatsListTabState extends State<ChatsListTab> {
             child: ListTile(
               leading: CircleAvatar(child: Text(peer.name[0].toUpperCase())),
               title: Text(peer.name),
-              subtitle: Text('${peer.username} - Obunachilar: ${peer.followersCount}'),
+              subtitle: Text('${peer.username} - Obunachilar:${peer.followersCount}'),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1474,7 +1463,7 @@ class _ChatsListTabState extends State<ChatsListTab> {
         ),
         const SizedBox(height: 8),
         if (widget.store.chats.isEmpty)
-          const Padding(
+                  const Padding(
             padding: EdgeInsets.all(16),
             child: Center(child: Text('Hali ochiq chatlar yo\'q')),
           )
@@ -1532,8 +1521,6 @@ class _ChatsListTabState extends State<ChatsListTab> {
     );
   }
 }
-
-// --- Chat oynasi ---
 
 class ChatRoomPage extends StatefulWidget {
   final LinkyStore store;
@@ -1701,8 +1688,6 @@ class _ChatRoomPageState extends State<ChatRoomPage> {
   }
 }
 
-// --- Bildirishnomalar bo'limi ---
-
 class NotificationsTab extends StatelessWidget {
   final LinkyStore store;
   const NotificationsTab({super.key, required this.store});
@@ -1732,7 +1717,8 @@ class NotificationsTab extends StatelessWidget {
           child: store.notifications.isEmpty
               ? const Center(child: Text('Hali bildirishnomalar yo\'q'))
               : ListView.builder(
-                  padding: const EdgeInsets.all(12),
+                  padding: const
+                        EdgeInsets.all(12),
                   itemCount: store.notifications.length,
                   itemBuilder: (context, index) {
                     final n = store.notifications[index];
@@ -1761,8 +1747,6 @@ class NotificationsTab extends StatelessWidget {
     );
   }
 }
-
-// --- Profil va Profil sozlamalari ---
 
 class ProfileSettingsTab extends StatefulWidget {
   final LinkyStore store;
@@ -1842,7 +1826,8 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
                     : Text(
                         u.name.isNotEmpty ? u.name[0].toUpperCase() : 'U',
                         style: const TextStyle(fontSize: 28),
-                                    ),
+                      ),
+              ),
               const SizedBox(height: 8),
               Text(
                 u.name,
@@ -1933,5 +1918,5 @@ class _StatBox extends StatelessWidget {
     );
   }
 }
-          
-      
+
+    
