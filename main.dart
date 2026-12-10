@@ -4,10 +4,6 @@ void main() {
   runApp(const LinkyApp());
 }
 
-// ============================================================================
-// LINKY — INSTAGRAM USLUBIDAGI TO'LIQ KOD (lib/main.dart)
-// ============================================================================
-
 class LinkyApp extends StatelessWidget {
   const LinkyApp({super.key});
 
@@ -753,7 +749,7 @@ class _LinkyAuthGateState extends State<LinkyAuthGate> {
               FilledButton(
                 onPressed: loading ? null : _handleSendSms,
                 child: Text(loading ? 'SMS yuborilmoqda...' : 'SMS kod yuborish'),
-              )
+   ),
             else
               Row(
                 children: [
@@ -982,7 +978,7 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
                 decoration: const InputDecoration(
                   labelText: 'Fayl nomi',
                   border: OutlineInputBorder(),
-                ),
+                   ),
               ),
               const SizedBox(height: 8),
               TextField(
@@ -1177,7 +1173,8 @@ class FeedAndStoriesTab extends StatelessWidget {
                       Chip(label: Text(isVideo ? 'REELS' : 'RASM')),
                       if (isMine)
                         IconButton(
-                          tooltip: 'Postni o\'chirish',
+                          tooltip: 'Post
+                          ni o\'chirish',
                           icon: const Icon(Icons.delete_outline, color: Colors.red),
                           onPressed: () => store.deletePost(post.id),
                         ),
@@ -1275,7 +1272,7 @@ class ReelsTab extends StatelessWidget {
       return const Center(child: Text('Hali Reels videolar yo\'q'));
     }
 
-        ListView.builder(
+    return ListView.builder(
       padding: const EdgeInsets.all(12),
       itemCount: reels.length,
       itemBuilder: (context, index) {
@@ -1430,7 +1427,7 @@ class _ChatsListTabState extends State<ChatsListTab> {
             child: ListTile(
               leading: CircleAvatar(child: Text(peer.name[0].toUpperCase())),
               title: Text(peer.name),
-              subtitle: Text('${peer.username} - Obunachilar:${peer.followersCount}'),
+              subtitle: Text('${peer.username} - Obunachilar: ${peer.followersCount}'),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1463,7 +1460,7 @@ class _ChatsListTabState extends State<ChatsListTab> {
         ),
         const SizedBox(height: 8),
         if (widget.store.chats.isEmpty)
-                  const Padding(
+          const Padding(
             padding: EdgeInsets.all(16),
             child: Center(child: Text('Hali ochiq chatlar yo\'q')),
           )
@@ -1717,8 +1714,7 @@ class NotificationsTab extends StatelessWidget {
           child: store.notifications.isEmpty
               ? const Center(child: Text('Hali bildirishnomalar yo\'q'))
               : ListView.builder(
-                  padding: const
-                        EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(12),
                   itemCount: store.notifications.length,
                   itemBuilder: (context, index) {
                     final n = store.notifications[index];
@@ -1918,5 +1914,3 @@ class _StatBox extends StatelessWidget {
     );
   }
 }
-
-    
