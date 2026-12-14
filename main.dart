@@ -978,7 +978,7 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
                 decoration: const InputDecoration(
                   labelText: 'Fayl nomi',
                   border: OutlineInputBorder(),
-                   ),
+                ),
               ),
               const SizedBox(height: 8),
               TextField(
@@ -1013,7 +1013,7 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
                         await widget.store.addPost(
                           caption: captionCtrl.text,
                           mediaKind: kind,
-                          mediaLabel: '${fileNameCtrl.text.trim()} -$mb MB',
+                          mediaLabel: '${fileNameCtrl.text.trim()} - $mb MB',
                           onProgress: (p) => setLocal(() => progress = p),
                         );
                         if (ctx.mounted) Navigator.pop(ctx);
@@ -1087,7 +1087,7 @@ class FeedAndStoriesTab extends StatelessWidget {
                               ],
                             ),
                             Text(
-                              'Ko\'rganlar (${st.viewers.length}):${st.viewers.join(", ")}',
+                              'Ko\'rganlar (${st.viewers.length}): ${st.viewers.join(", ")}',
                               style: const TextStyle(fontSize: 12, color: Colors.grey),
                             ),
                           ],
@@ -1173,8 +1173,7 @@ class FeedAndStoriesTab extends StatelessWidget {
                       Chip(label: Text(isVideo ? 'REELS' : 'RASM')),
                       if (isMine)
                         IconButton(
-                          tooltip: 'Post
-                          ni o\'chirish',
+                          tooltip: 'Postni o\'chirish',
                           icon: const Icon(Icons.delete_outline, color: Colors.red),
                           onPressed: () => store.deletePost(post.id),
                         ),
@@ -1284,7 +1283,7 @@ class ReelsTab extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              ment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
@@ -1836,7 +1835,7 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: () {
-                  selectedAvatar = 'avatar_${DateTime.now().millisecondsSinceEpoch}';
+                  }';
                   _saveNow();
                 },
                 icon: const Icon(Icons.photo_camera),
