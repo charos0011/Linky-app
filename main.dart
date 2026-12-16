@@ -749,7 +749,7 @@ class _LinkyAuthGateState extends State<LinkyAuthGate> {
               FilledButton(
                 onPressed: loading ? null : _handleSendSms,
                 child: Text(loading ? 'SMS yuborilmoqda...' : 'SMS kod yuborish'),
-   ),
+                ),
             else
               Row(
                 children: [
@@ -919,7 +919,8 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
             TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Bekor')),
             FilledButton(
               onPressed: () {
-                widget.store.addStory(mediaKind: kind, mediaText: textCtrl.text);
+                widget.store.addStory(mediaKind:
+ kind, mediaText: textCtrl.text);
                 Navigator.pop(ctx);
               },
               child: const Text('Joylashtirish'),
@@ -933,8 +934,7 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
   void _openAddPostSheet(BuildContext context) {
     final captionCtrl = TextEditingController();
     final fileNameCtrl = TextEditingController(text: 'new_reel.mp4');
-    final sizeMbCtrl = TextEditingController(text
-                                             : '120');
+    final sizeMbCtrl = TextEditingController(text: '120');
     MediaKind kind = MediaKind.video;
     double progress = 0;
     bool uploading = false;
@@ -1118,7 +1118,10 @@ class FeedAndStoriesTab extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: 28,
- ),
+                        child: Icon(
+                          st.mediaKind == MediaKind.video ? Icons.play_arrow : Icons.auto_stories,
+                        ),
+                      ),
                       const SizedBox(height: 4),
                       Text(
                         st.userName,
@@ -1438,8 +1441,8 @@ class _ChatsListTabState extends State<ChatsListTab> {
                           builder: (_) => ChatRoomPage(store: widget.store, thread: thread),
                         ),
                       );
-                    },
-                  ),
+                    }
+                                      ),
                   FilledButton.tonal(
                     onPressed: () => widget.store.toggleFollow(peer),
                     child: Text(peer.isFollowedByMe ? 'Obuna bo\'lingan' : 'Obuna'),
@@ -1911,7 +1914,3 @@ class _StatBox extends StatelessWidget {
     );
   }
 }
-
-                      
-    
-                        
