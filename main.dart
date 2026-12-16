@@ -933,7 +933,8 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
   void _openAddPostSheet(BuildContext context) {
     final captionCtrl = TextEditingController();
     final fileNameCtrl = TextEditingController(text: 'new_reel.mp4');
-    final sizeMbCtrl = TextEditingController(text: '120');
+    final sizeMbCtrl = TextEditingController(text
+                                             : '120');
     MediaKind kind = MediaKind.video;
     double progress = 0;
     bool uploading = false;
@@ -1013,7 +1014,7 @@ class _LinkyHomeShellState extends State<LinkyHomeShell> {
                         await widget.store.addPost(
                           caption: captionCtrl.text,
                           mediaKind: kind,
-                          mediaLabel: '${fileNameCtrl.text.trim()} - $mb MB',
+                          mediaLabel: '${fileNameCtrl.text.trim()} -$mb MB',
                           onProgress: (p) => setLocal(() => progress = p),
                         );
                         if (ctx.mounted) Navigator.pop(ctx);
@@ -1087,7 +1088,7 @@ class FeedAndStoriesTab extends StatelessWidget {
                               ],
                             ),
                             Text(
-                              'Ko\'rganlar (${st.viewers.length}): ${st.viewers.join(", ")}',
+                              'Ko\'rganlar (${st.viewers.length}):${st.viewers.join(", ")}',
                               style: const TextStyle(fontSize: 12, color: Colors.grey),
                             ),
                           ],
@@ -1117,10 +1118,7 @@ class FeedAndStoriesTab extends StatelessWidget {
                     children: [
                       CircleAvatar(
                         radius: 28,
-                        child: Icon(
-                          st.mediaKind == MediaKind.video ? Icons.play_arrow : Icons.auto_stories,
-                        ),
-                      ),
+ ),
                       const SizedBox(height: 4),
                       Text(
                         st.userName,
@@ -1283,7 +1281,7 @@ class ReelsTab extends StatelessWidget {
           child: Padding(
             padding: const EdgeInsets.all(14),
             child: Column(
-              ment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Row(
                   children: [
@@ -1426,7 +1424,7 @@ class _ChatsListTabState extends State<ChatsListTab> {
             child: ListTile(
               leading: CircleAvatar(child: Text(peer.name[0].toUpperCase())),
               title: Text(peer.name),
-              subtitle: Text('${peer.username} - Obunachilar: ${peer.followersCount}'),
+              subtitle: Text('${peer.username} - Obunachilar:${peer.followersCount}'),
               trailing: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -1835,7 +1833,7 @@ class _ProfileSettingsTabState extends State<ProfileSettingsTab> {
               const SizedBox(height: 8),
               OutlinedButton.icon(
                 onPressed: () {
-                  }';
+                  selectedAvatar = 'avatar_${DateTime.now().millisecondsSinceEpoch}';
                   _saveNow();
                 },
                 icon: const Icon(Icons.photo_camera),
@@ -1913,3 +1911,7 @@ class _StatBox extends StatelessWidget {
     );
   }
 }
+
+                      
+    
+                        
