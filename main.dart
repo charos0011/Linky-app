@@ -745,11 +745,11 @@ class _LinkyAuthGateState extends State<LinkyAuthGate> {
               Text(errorText!, style: const TextStyle(color: Colors.red)),
               const SizedBox(height: 8),
             ],
-            if (!codeSent)
+                        if (!codeSent)
               FilledButton(
                 onPressed: loading ? null : _handleSendSms,
                 child: Text(loading ? 'SMS yuborilmoqda...' : 'SMS kod yuborish'),
-                ),
+              )
             else
               Row(
                 children: [
@@ -766,6 +766,7 @@ class _LinkyAuthGateState extends State<LinkyAuthGate> {
                   ),
                 ],
               ),
+
           ],
         ),
       ),
